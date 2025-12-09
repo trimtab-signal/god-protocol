@@ -1,0 +1,179 @@
+/**
+ * G.O.D. PROTOCOL - GLOBAL STYLES
+ * 
+ * Visual Language:
+ * - Void Black background (#000000)
+ * - Electric Cyan accents (#06b6d4)
+ * - High contrast for accessibility
+ * - No arbitrary colors
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Micro-interaction animations */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+  20%, 40%, 60%, 80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+/* Radar spin animation */
+@keyframes radar-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.radar-spin {
+  animation: radar-spin var(--spin-duration, 8s) linear infinite;
+}
+
+:root {
+  /* Derived from constants.ts */
+  --color-void-black: #000000;
+  --color-electric-cyan: #06b6d4;
+  --color-electric-cyan-light: #22d3ee;
+  --color-electric-cyan-dark: #0891b2;
+  
+  /* Vertex states */
+  --color-healthy: #10b981;
+  --color-warning: #f59e0b;
+  --color-critical: #ef4444;
+  --color-memorial: #8b5cf6;
+  
+  /* Timing (derived from JITTERBUG_CYCLE = 2000ms) */
+  --timing-instant: 125ms;
+  --timing-fast: 250ms;
+  --timing-normal: 500ms;
+  --timing-slow: 1000ms;
+  --timing-breath: 2000ms;
+  --timing-wye-delta: 600ms;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: hidden !important;
+  position: fixed;
+  width: 100vw;
+  height: 100vh;
+  /* CRITICAL: 3D canvas is the background - MUST be transparent */
+  background: transparent !important;
+  color: var(--color-electric-cyan);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* CRITICAL: Ensure app wrapper respects height */
+#__next,
+main,
+[data-nextjs-scroll-focus-boundary] {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  :root {
+    --color-electric-cyan: #00ffff;
+    --color-void-black: #000000;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Screen reader only content */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Custom scrollbar (minimal, geometric) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-void-black);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-electric-cyan);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-electric-cyan-light);
+}
+
+/* ===================
+   CYBER-SLATE EFFECTS
+   =================== */
+
+/* Global Scanline Overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.03;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(6, 182, 212, 0.1) 2px,
+    rgba(6, 182, 212, 0.1) 4px
+  );
+  mix-blend-mode: screen;
+}
+
+/* Global Grid Overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.02;
+  background-image: 
+    linear-gradient(rgba(6, 182, 212, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(6, 182, 212, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mix-blend-mode: screen;
+}
+

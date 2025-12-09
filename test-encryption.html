@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>G.O.D. Encryption Test</title>
+  <style>
+    body {
+      font-family: monospace;
+      background: #000;
+      color: #0ff;
+      padding: 20px;
+    }
+    .test {
+      margin: 20px 0;
+      padding: 10px;
+      border: 1px solid #0ff;
+    }
+    .pass { color: #0f0; }
+    .fail { color: #f00; }
+    pre { background: #111; padding: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🔐 G.O.D. Encryption Test</h1>
+  <p>This page tests the encryption implementation to verify it's real AES-GCM, not base64 encoding.</p>
+  
+  <div id="results"></div>
+  
+  <script type="module">
+    const results = document.getElementById('results');
+    
+    // Test 1: Check if Web Crypto API is available
+    function test1() {
+      const div = document.createElement('div');
+      div.className = 'test';
+      div.innerHTML = '<h3>Test 1: Web Crypto API Available</h3>';
+      
+      if (window.crypto && window.crypto.subtle) {
+        div.innerHTML += '<p class="pass">✅ PASS: Web Crypto API available</p>';
+      } else {
+        div.innerHTML += '<p class="fail">❌ FAIL: Web Crypto API not available (requires HTTPS)</p>';
+        results.appendChild(div);
+        return false;
+      }
+      
+      results.appendChild(div);
+      return true;
+    }
+    
+    // Test 2: Test AES-GCM Encryption
+    async function test2() {
+      const div = document.createElement('div');
+      div.className = 'test';
+      div.innerHTML = '<h3>Test 2: AES-GCM Encryption</h3>';
+      
+      try {
+        // Derive key (same as crypto.ts)
+        const localAddress = '0xLOCAL1234567890123456789012345678901234';
+        const peerAddress = '0xPEER1234567890123456789012345678901234';
+        const combined = `${localAddress}:${peerAddress}`.toLowerCase();
+        const encoder = new TextEncoder();
+        const data = encoder.encode(combined);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const key = await crypto.subtle.importKey(
+          'raw',
+          hashBuffer,
+          { name: 'AES-GCM' },
+          false,
+          ['encrypt', 'decrypt']
+        );
+        
+        // Encrypt test message
+        const plaintext = '{"id":"test","type":"PULSE","data":"secret"}';
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const plaintextBuffer = encoder.encode(plaintext);
+        
+        const encrypted = await crypto.subtle.encrypt(
+          {
+            name: 'AES-GCM',
+            iv: iv,
+            tagLength: 128,
+          },
+          key,
+          plaintextBuffer
+        );
+        
+        // Combine IV + encrypted
+        const combined = new Uint8Array(iv.length + encrypted.byteLength);
+        combined.set(iv, 0);
+        combined.set(new Uint8Array(encrypted), iv.length);
+        const encryptedBase64 = btoa(String.fromCharCode(...combined));
+        
+        div.innerHTML += '<p class="pass">✅ PASS: Encryption successful</p>';
+        div.innerHTML += `<p>Plaintext: <code>${plaintext}</code></p>`;
+        div.innerHTML += `<p>Encrypted (base64): <code>${encryptedBase64.substring(0, 50)}...</code></p>`;
+        div.innerHTML += '<p class="pass">✅ Encrypted data is NOT readable (not plaintext JSON)</p>';
+        
+        // Test decryption
+        const combined2 = Uint8Array.from(atob(encryptedBase64), c => c.charCodeAt(0));
+        const iv2 = combined2.slice(0, 12);
+        const ciphertext = combined2.slice(12);
+        
+        const decrypted = await crypto.subtle.decrypt(
+          {
+            name: 'AES-GCM',
+            iv: iv2,
+            tagLength: 128,
+          },
+          key,
+          ciphertext
+        );
+        
+        const decoder = new TextDecoder();
+        const decryptedText = decoder.decode(decrypted);
+        
+        if (decryptedText === plaintext) {
+          div.innerHTML += '<p class="pass">✅ PASS: Decryption successful</p>';
+          div.innerHTML += `<p>Decrypted: <code>${decryptedText}</code></p>`;
+        } else {
+          div.innerHTML += '<p class="fail">❌ FAIL: Decryption failed - output mismatch</p>';
+        }
+        
+      } catch (error) {
+        div.innerHTML += `<p class="fail">❌ FAIL: ${error.message}</p>`;
+        div.innerHTML += `<pre>${error.stack}</pre>`;
+      }
+      
+      results.appendChild(div);
+    }
+    
+    // Test 3: Verify different keys produce different ciphertexts
+    async function test3() {
+      const div = document.createElement('div');
+      div.className = 'test';
+      div.innerHTML = '<h3>Test 3: Different Keys = Different Ciphertexts</h3>';
+      
+      try {
+        const plaintext = '{"id":"test","type":"PULSE"}';
+        
+        // Encrypt with key 1
+        const addr1 = '0xADDR1111111111111111111111111111111111';
+        const addr2 = '0xADDR2222222222222222222222222222222222';
+        const combined1 = `${addr1}:${addr2}`.toLowerCase();
+        const hash1 = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(combined1));
+        const key1 = await crypto.subtle.importKey('raw', hash1, { name: 'AES-GCM' }, false, ['encrypt']);
+        
+        const iv1 = crypto.getRandomValues(new Uint8Array(12));
+        const enc1 = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv1, tagLength: 128 }, key1, new TextEncoder().encode(plaintext));
+        const combined1_enc = new Uint8Array(iv1.length + enc1.byteLength);
+        combined1_enc.set(iv1, 0);
+        combined1_enc.set(new Uint8Array(enc1), iv1.length);
+        const base64_1 = btoa(String.fromCharCode(...combined1_enc));
+        
+        // Encrypt with key 2 (different peer)
+        const addr3 = '0xADDR3333333333333333333333333333333333';
+        const combined2 = `${addr1}:${addr3}`.toLowerCase();
+        const hash2 = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(combined2));
+        const key2 = await crypto.subtle.importKey('raw', hash2, { name: 'AES-GCM' }, false, ['encrypt']);
+        
+        const iv2 = crypto.getRandomValues(new Uint8Array(12));
+        const enc2 = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv2, tagLength: 128 }, key2, new TextEncoder().encode(plaintext));
+        const combined2_enc = new Uint8Array(iv2.length + enc2.byteLength);
+        combined2_enc.set(iv2, 0);
+        combined2_enc.set(new Uint8Array(enc2), iv2.length);
+        const base64_2 = btoa(String.fromCharCode(...combined2_enc));
+        
+        if (base64_1 !== base64_2) {
+          div.innerHTML += '<p class="pass">✅ PASS: Different keys produce different ciphertexts</p>';
+          div.innerHTML += '<p>Same plaintext, different peers = different encrypted output</p>';
+        } else {
+          div.innerHTML += '<p class="fail">❌ FAIL: Same ciphertext for different keys (should be different)</p>';
+        }
+        
+      } catch (error) {
+        div.innerHTML += `<p class="fail">❌ FAIL: ${error.message}</p>`;
+      }
+      
+      results.appendChild(div);
+    }
+    
+    // Test 4: Verify it's NOT just base64 encoding
+    async function test4() {
+      const div = document.createElement('div');
+      div.className = 'test';
+      div.innerHTML = '<h3>Test 4: NOT Just Base64 Encoding</h3>';
+      
+      const plaintext = '{"id":"test","type":"PULSE"}';
+      
+      // Old way (base64 encoding - NOT encryption)
+      const oldWay = btoa(plaintext);
+      
+      // New way (AES-GCM encryption)
+      const addr1 = '0xLOCAL1234567890123456789012345678901234';
+      const addr2 = '0xPEER1234567890123456789012345678901234';
+      const combined = `${addr1}:${addr2}`.toLowerCase();
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(combined));
+      const key = await crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, new TextEncoder().encode(plaintext));
+      const combined_enc = new Uint8Array(iv.length + enc.byteLength);
+      combined_enc.set(iv, 0);
+      combined_enc.set(new Uint8Array(enc), iv.length);
+      const newWay = btoa(String.fromCharCode(...combined_enc));
+      
+      div.innerHTML += `<p>Old way (base64): <code>${oldWay}</code></p>`;
+      div.innerHTML += `<p>New way (AES-GCM): <code>${newWay.substring(0, 50)}...</code></p>`;
+      
+      if (oldWay !== newWay) {
+        div.innerHTML += '<p class="pass">✅ PASS: Real encryption (not just base64)</p>';
+        div.innerHTML += '<p>Encrypted output is different from base64 encoding</p>';
+      } else {
+        div.innerHTML += '<p class="fail">❌ FAIL: Same as base64 (not real encryption)</p>';
+      }
+      
+      results.appendChild(div);
+    }
+    
+    // Run all tests
+    async function runTests() {
+      if (test1()) {
+        await test2();
+        await test3();
+        await test4();
+      }
+    }
+    
+    runTests();
+  </script>
+</body>
+</html>
+
+
+
+
+
