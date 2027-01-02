@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Fingerprint } from 'lucide-react';
 import { useOnboardingStore } from '@/lib/store/onboardingStore';
+import { encryptPrivateKey } from '@/lib/crypto/identity';
 import { ethers } from 'ethers';
 
 /**
@@ -71,7 +72,7 @@ export function BioLock() {
     }
   };
 
-  const handlePressComplete = () => {
+  const handlePressComplete = async () => {
     // Clear intervals
     if (pressTimer.current) {
       clearInterval(pressTimer.current);
@@ -87,15 +88,24 @@ export function BioLock() {
     const wallet = ethers.Wallet.createRandom();
     const address = wallet.address;
     const privateKey = wallet.privateKey;
-    
-    // Encrypt and store (simulate "Bio-Signature")
-    // In production, use proper encryption
-    const bioSignature = btoa(privateKey); // Base64 encoding (simplified)
-    
-    // Store in localStorage
+
+    // Encrypt the private key at rest with a user passphrase before storing it.
+    // Base64 is encoding, not encryption, and must never be written to storage.
+    const passphrase = window.prompt(
+      'Create a passphrase to encrypt your wallet key (at least 8 characters).\nYou will need this passphrase to recover the wallet.'
+    );
+
+    if (!passphrase || passphrase.length < 8) {
+      window.alert('A passphrase of at least 8 characters is required. Wallet generation cancelled.');
+      return;
+    }
+
+    const bioSignature = await encryptPrivateKey(privateKey, passphrase);
+
+    // Store in localStorage (encrypted blob only, never the raw key)
     localStorage.setItem('god-wallet-address', address);
     localStorage.setItem('god-bio-signature', bioSignature);
-    
+
     // Update store
     setWallet(address, bioSignature);
     

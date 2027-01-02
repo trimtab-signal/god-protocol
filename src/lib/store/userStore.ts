@@ -148,6 +148,7 @@ export const useUserStore = create<UserState>()(
                 'setUserName',
                 'setUserRole',
                 'completeGenesis',
+                'privateKey',
               ].includes(key)
           )
         ) as UserState,
